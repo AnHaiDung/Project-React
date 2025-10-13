@@ -5,49 +5,25 @@
       "email": "an@gmail.com",
       "password": "123456",
       "phone": "0987311189",
-      "gender": false,
-      "status": true,
-      "monthlyCategories": [
-        {
-          "id": 1,
-          "month": "2025-10-08",
-          "categories": {
-            "id": 1,
-            "categoryId": 1,
-            "budget": 300000
-          }
-        }
-      ],
-      "id": 1
-    },
-    {
-      "id": 2,
-      "fullname": "",
-      "email": "dung2006@gmail.com",
-      "password": "123456",
-      "phone": "",
       "gender": true,
       "status": true,
       "monthlyCategories": [
         {
           "id": 1,
-          "month": "2025-10-08",
-          "categories": {
-            "id": 1,
-            "categoryId": 1,
-            "budget": 36000
-          }
-        },
-        {
-          "id": 2,
-          "month": "2025-09-08",
-          "categories": {
-            "id": 2,
-            "categoryId": 1,
-            "budget": 36000
-          }
+          "month": "2025-10-09",
+          "total": 10000,
+          "categories": [
+            {
+              "id": 1,
+              "categoryId": 1,
+              "budget": 20000,
+              "Transactions": 10000,
+              "Note": "học onl"
+            }
+          ]
         }
-      ]
+      ],
+      "id": 1
     }
   ],
   "admin": [
@@ -60,13 +36,25 @@
     {
       "id": 1,
       "name": "Tiền đi học",
-      "imageUrl": "https://res.cloudinary.com/dzpyhb4rc/image/upload/v1759147557/cld-sample-5.jpg",
-      "status": false
+      "imageUrl": "https://res.cloudinary.com/dzpyhb4rc/image/upload/v1759968233/xqub700wdaywfa0ad1fr.png",
+      "status": true
     },
     {
       "id": 2,
       "name": "Tiền đi bơi",
-      "imageUrl": "https://res.cloudinary.com/dzpyhb4rc/image/upload/v1759835860/cqww3dpnqkqr2to5nuld.png",
+      "imageUrl": "https://res.cloudinary.com/dzpyhb4rc/image/upload/v1759931064/n00ef3t2wxlocrpk58lc.png",
+      "status": true
+    },
+    {
+      "id": 3,
+      "name": "Laptop Dell XPS 14",
+      "imageUrl": "https://res.cloudinary.com/dzpyhb4rc/image/upload/v1759971570/xl2mrx7thoybfg9qly9u.png",
+      "status": false
+    },
+    {
+      "id": 4,
+      "name": "Tiền đi ngủ",
+      "imageUrl": "https://res.cloudinary.com/dzpyhb4rc/image/upload/v1759969619/tqtzradx6mohhwt45aaa.png",
       "status": true
     }
   ]

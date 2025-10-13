@@ -7,7 +7,6 @@ import "../style/Sign.css"
 import { setUser } from '../features/userSlice';
 import { useDispatch } from 'react-redux';
 
-
 interface SignInForm {
   email: string;
   password: string;
@@ -46,12 +45,13 @@ export default function SignIn() {
       const users = response.data;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const user = users.find((u: any) => u.email === values.email && u.password === values.password);
-      // check signin
+
       if (!user) {
         errors.push({ name: ['email'], errors: ['Email hoặc mật khẩu không đúng!'] });
         errors.push({ name: ['password'], errors: ['Email hoặc mật khẩu không đúng!'] }); 
-      }else{
-        dispatch(setUser(user));
+      } else {
+        dispatch(setUser(user))
+        localStorage.setItem('auth_user', JSON.stringify(user));
       }
     } catch (error) {
       console.log(error);
@@ -63,6 +63,7 @@ export default function SignIn() {
     }
     navigate('/home', { replace: true });
   };
+
   return (
     <div className='backgoundUser' style={{color:"white"}}>
       <Form 

@@ -37,6 +37,7 @@ export default function Header() {
   };
 
   const handleLogoutConfirm = async () => {
+    localStorage.removeItem('auth_user');
     dispatch(clearUser());
     navigate('/signin', { replace: true }); 
     setShowModal(false); 

@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction} from '@reduxjs/toolkit';
+const PERSIST_KEY = 'auth_user';
 
 interface UserState {
   user: {
@@ -12,8 +13,16 @@ interface UserState {
   } | null;
 }
 
+const savedUser = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(PERSIST_KEY) || 'null');
+  } catch {
+    return null;
+  }
+})();
+
 const initialState: UserState = {
-  user: null, 
+  user: savedUser, 
 };
 
 const userSlice = createSlice({

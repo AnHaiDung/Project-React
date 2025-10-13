@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Table, Input, Row, Col, Tag, Button, Modal, Form, Upload, message } from 'antd';
-import { PlusOutlined, UploadOutlined } from '@ant-design/icons';
+import { Table, Input, Row, Col, Tag, Button, Modal, Form, Upload, message, Space } from 'antd';
+import { UploadOutlined, DeleteOutlined } from '@ant-design/icons';
 import HeaderAdmin from '../../components/HeaderAdmin';
 import SidebarAdmin from '../../components/SidebarAdmin';
 
@@ -17,12 +17,15 @@ export default function CategoryPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [filteredCategories, setFilteredCategories] = useState<Category[]>([]);
   const [searchText, setSearchText] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [form] = Form.useForm();
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [imageUrlAdd, setImageUrlAdd] = useState<string | null>(null);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [currentCategory, setCurrentCategory] = useState<Category | null>(null);
+  const [imageUrlEdit, setImageUrlEdit] = useState<string | null>(null);
+  const [addForm] = Form.useForm();
+  const [editForm] = Form.useForm();
   const [uploading, setUploading] = useState(false);
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
 
-  // Fetch categories
   useEffect(() => {
     const fetchCategories = async () => {
       try {
@@ -30,13 +33,12 @@ export default function CategoryPage() {
         const data = await res.json();
         setCategories(data);
       } catch (error) {
-        console.error('Error fetch categories:', error);
+        console.error(error);
       }
     };
     fetchCategories();
   }, []);
 
-  // Filter by search
   useEffect(() => {
     const filtered = categories.filter((c) =>
       c.name.toLowerCase().includes(searchText.toLowerCase())
@@ -44,7 +46,6 @@ export default function CategoryPage() {
     setFilteredCategories(filtered);
   }, [searchText, categories]);
 
-  // Toggle status
   const toggleStatus = async (record: Category) => {
     try {
       const updatedStatus = !record.status;
@@ -60,16 +61,14 @@ export default function CategoryPage() {
       setCategories(updated);
     } catch (error) {
       console.log(error);
-      
     }
   };
 
-  // Upload to Cloudinary
-  const handleUpload = async (file: File) => {
+  const handleUploadAdd = async (file: File) => {
     setUploading(true);
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('upload_preset', "project");
+    formData.append('upload_preset', 'project');
 
     try {
       const res = await fetch(`https://api.cloudinary.com/v1_1/dzpyhb4rc/image/upload`, {
@@ -77,30 +76,52 @@ export default function CategoryPage() {
         body: formData,
       });
       const data = await res.json();
-      setImageUrl(data.secure_url);
+      setImageUrlAdd(data.secure_url);
       message.success('Upload thành công!');
     } catch (error) {
-     console.log(error);
-     
+      console.log(error);
+      message.error('Upload thất bại!');
     } finally {
       setUploading(false);
     }
-    return false; // ngăn upload mặc định của AntD
+    return false; 
   };
 
-  // Add category
+  const handleUploadEdit = async (file: File) => {
+    setUploading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', 'project');
+
+    try {
+      const res = await fetch(`https://api.cloudinary.com/v1_1/dzpyhb4rc/image/upload`, {
+        method: 'POST',
+        body: formData,
+      });
+      const data = await res.json();
+      setImageUrlEdit(data.secure_url);
+      message.success('Upload thành công!');
+    } catch (error) {
+      console.log(error);
+      message.error('Upload thất bại!');
+    } finally {
+      setUploading(false);
+    }
+    return false;
+  };
+
   const handleAddCategory = async () => {
     try {
-      const values = await form.validateFields();
-      if (!imageUrl) {
+      const values = await addForm.validateFields();
+      if (!imageUrlAdd || imageUrlAdd === '') {
         message.error('Vui lòng upload ảnh!');
         return;
       }
       const maxId = categories.length > 0 ? Math.max(...categories.map(c => c.id)) : 0;
-      const newCategory = {
+      const newCategory: Category = {
         id: maxId + 1,
         name: values.name,
-        imageUrl: imageUrl,
+        imageUrl: imageUrlAdd,
         status: true,
       };
       const res = await fetch('http://localhost:3000/category', {
@@ -111,13 +132,66 @@ export default function CategoryPage() {
       if (!res.ok) throw new Error('Add failed');
       setCategories([...categories, newCategory]);
       message.success('Thêm category thành công!');
-      setIsModalOpen(false);
-      form.resetFields();
-      setImageUrl(null);
+      setIsAddModalOpen(false);
+      addForm.resetFields();
+      setImageUrlAdd(null);
     } catch (error) {
       console.log(error);
-      
     }
+  };
+
+  const openEditModal = (record: Category) => {
+    setCurrentCategory(record);
+    setImageUrlEdit(record.imageUrl); 
+    editForm.setFieldsValue({ name: record.name });
+    setIsEditModalOpen(true);
+  };
+
+  const handleSaveEdit = async () => {
+    try {
+      if (!currentCategory) return;
+      const values = await editForm.validateFields();
+
+      const finalImageUrl =
+        imageUrlEdit !== null ? imageUrlEdit : currentCategory.imageUrl;
+
+      const payload = {
+        name: values.name,
+        imageUrl: finalImageUrl,
+      };
+
+      const res = await fetch(`http://localhost:3000/category/${currentCategory.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('Edit failed');
+
+      const updated = categories.map((c) =>
+        c.id === currentCategory.id ? { ...c, ...payload } : c
+      );
+      setCategories(updated);
+
+      message.success('Cập nhật category thành công!');
+      setIsEditModalOpen(false);
+      setCurrentCategory(null);
+      editForm.resetFields();
+      setImageUrlEdit(null);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  
+  const handleDeleteAddImage = () => {
+    setImageUrlAdd('');
+    message.success('Đã xóa ảnh. Vui lòng upload ảnh khác trước khi thêm.');
+  };
+
+ 
+  const handleDeleteEditImage = () => {
+    setImageUrlEdit(''); 
+    message.success('Đã xóa ảnh tạm thời. Nhấn "Lưu thay đổi" để cập nhật.');
   };
 
   const columns = [
@@ -145,9 +219,9 @@ export default function CategoryPage() {
       key: 'status',
       render: (status: boolean) =>
         status ? (
-          <Tag color="green" style={{borderRadius:"8px"}}>● Active</Tag>
+          <Tag color="green" style={{ borderRadius: '8px' }}>● Active</Tag>
         ) : (
-          <Tag color="red" style={{borderRadius:"8px"}}>● Deactivate</Tag>
+          <Tag color="red" style={{ borderRadius: '8px' }}>● Deactivate</Tag>
         ),
     },
     {
@@ -155,14 +229,24 @@ export default function CategoryPage() {
       key: 'actions',
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       render: (_: any, record: Category) => (
-        <Button
-          type="primary"
-          danger={!record.status} 
-          style={{ backgroundColor: record.status ? '#ff4d4f' : '#52c41a' }}
-          onClick={() => toggleStatus(record)}
-        >
-          {record.status ? 'Block' : 'UnBlock'}
-        </Button>
+        <Space>
+          <Button
+            type="primary"
+            style={{ backgroundColor: '#FF9500', borderColor: '#FF9500'}}
+            onClick={() => openEditModal(record)}
+          >
+            Edit
+          </Button>
+
+          <Button
+            type="primary"
+            danger={!record.status}
+            style={{ backgroundColor: record.status ? '#ff4d4f' : '#52c41a' }}
+            onClick={() => toggleStatus(record)}
+          >
+            {record.status ? 'Block' : 'UnBlock'}
+          </Button>
+        </Space>
       ),
     },
   ];
@@ -176,7 +260,11 @@ export default function CategoryPage() {
         </Col>
         <Col span={20} style={{ padding: '20px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 16 }}>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => setIsModalOpen(true)}>
+            <Button
+              type="primary"
+              onClick={() => { setIsAddModalOpen(true); }}
+              style={{ backgroundColor: '#4338CA' }}
+            >
               Add Category
             </Button>
             <Search
@@ -186,26 +274,147 @@ export default function CategoryPage() {
             />
           </div>
 
-          {/* Phân trang */}
           <Table columns={columns} dataSource={filteredCategories} rowKey="id" pagination={{ pageSize: 8 }} />
-          {/* Modal */}
+
+          {/* Modal Add */}
           <Modal
             title="Add Category"
-            open={isModalOpen}
-            onCancel={() => setIsModalOpen(false)}
+            open={isAddModalOpen}
+            onCancel={() => { setIsAddModalOpen(false); addForm.resetFields(); setImageUrlAdd(null); }}
             onOk={handleAddCategory}
             confirmLoading={uploading}
+            okText="Thêm"
+            okButtonProps={{ style: { backgroundColor: '#FF9500', borderColor: '#FF9500' } }}
           >
-            <Form form={form} layout="vertical">
+            <Form form={addForm} layout="vertical">
               <Form.Item name="name" label="Category Name" rules={[{ required: true, message: 'Vui lòng nhập tên!' }]}>
                 <Input />
               </Form.Item>
+
               <Form.Item label="Upload Image">
-                <Upload beforeUpload={handleUpload} showUploadList={false}>
-                  <Button icon={<UploadOutlined />}>Click to Upload</Button>
+                <Upload beforeUpload={handleUploadAdd} showUploadList={false}>
+                  <Button
+                    icon={<UploadOutlined />}
+                    style={{ backgroundColor: '#FF9500', borderColor: '#FF9500',width:"375%"}}
+                    type="primary"
+                  >
+                    Upload ảnh
+                  </Button>
                 </Upload>
-                {imageUrl && <img src={imageUrl} alt="preview" style={{ marginTop: 10, width: 100, height: 100 }} />}
               </Form.Item>
+
+             
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                }}
+              >
+                <div style={{ flex: 1 }}>
+                  {imageUrlAdd && imageUrlAdd !== '' ? (
+                    <img
+                      src={imageUrlAdd}
+                      alt="preview"
+                      style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 8 }}
+                    />
+                  ) : (
+                    <span style={{ color: '#888' }}>Chưa có ảnh</span>
+                  )}
+                </div>
+
+                <div>
+                  {imageUrlAdd && imageUrlAdd !== '' && (
+                    <Button
+                      danger
+                      shape="circle"
+                      icon={<DeleteOutlined />}
+                      aria-label="Xóa ảnh"
+                      title="Xóa ảnh"
+                      onClick={handleDeleteAddImage}
+                    />
+                  )}
+                </div>
+              </div>
+            </Form>
+          </Modal>
+
+          <Modal
+            title="Edit Category"
+            open={isEditModalOpen}
+            onCancel={() => {
+              setIsEditModalOpen(false);
+              editForm.resetFields();
+              setCurrentCategory(null);
+              setImageUrlEdit(null);
+            }}
+            onOk={handleSaveEdit}
+            confirmLoading={uploading}
+            okText="Lưu thay đổi"
+            okButtonProps={{ style: { backgroundColor: '#FF9500', borderColor: '#FF9500' } }}
+          >
+            <Form form={editForm} layout="vertical">
+              <Form.Item name="name" label="Category Name" rules={[{ required: true, message: 'Vui lòng nhập tên!' }]}>
+                <Input />
+              </Form.Item>
+
+              <Form.Item>
+                <Upload beforeUpload={handleUploadEdit} showUploadList={false}>
+                  <Button
+                    icon={<UploadOutlined />}
+                    style={{ backgroundColor: '#FF9500', borderColor: '#FF9500',width:"375%"}}
+                    type="primary"
+                  >
+                    Upload ảnh
+                  </Button>
+                </Upload>
+              </Form.Item>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                }}
+              >
+                <div style={{ flex: 1 }}>
+                  {imageUrlEdit === '' ? (
+                    <span style={{ color: '#888' }}>Chưa có ảnh</span>
+                  ) : imageUrlEdit ? (
+                    <img
+                      src={imageUrlEdit}
+                      alt="preview"
+                      style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 8 }}
+                    />
+                  ) : currentCategory?.imageUrl ? (
+                    <img
+                      src={currentCategory.imageUrl}
+                      alt="preview"
+                      style={{ width: 120, height: 120, objectFit: 'cover', borderRadius: 8 }}
+                    />
+                  ) : (
+                    <span style={{ color: '#888' }}>Chưa có ảnh</span>
+                  )}
+                </div>
+
+                <div>
+                  {(
+                    (imageUrlEdit && imageUrlEdit !== '') ||
+                    (imageUrlEdit === null && !!currentCategory?.imageUrl)
+                  ) && (
+                    <Button
+                      danger
+                      shape="circle"
+                      icon={<DeleteOutlined />}
+                      aria-label="Xóa ảnh"
+                      title="Xóa ảnh"
+                      onClick={handleDeleteEditImage}
+                    />
+                  )}
+                </div>
+              </div>
             </Form>
           </Modal>
         </Col>

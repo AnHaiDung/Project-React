@@ -27,7 +27,6 @@ export default function Users() {
   const [searchText, setSearchText] = useState('');
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
 
-  // Fetch dữ liệu từ API
   useEffect(() => {
     const fetchUsers = async () => {
       try {
@@ -42,7 +41,6 @@ export default function Users() {
     fetchUsers();
   }, [dispatch]);
 
-  // Filter khi search thay đổi
   useEffect(() => {
     const filtered = users.filter(
       (user) =>
@@ -52,7 +50,6 @@ export default function Users() {
     setFilteredUsers(filtered);
   }, [searchText, users]);
 
-  //  Hàm đổi trạng thái (true ↔ false)
   const toggleStatus = async (record: User) => {
     try {
       const updatedStatus = !record.status;
@@ -66,7 +63,6 @@ export default function Users() {
 
       if (!response.ok) throw new Error('Cập nhật thất bại');
 
-      // Cập nhật lại Redux store
       const updatedUsers = users.map((user) =>
         user.id === record.id ? { ...user, status: updatedStatus } : user
       );
@@ -78,7 +74,6 @@ export default function Users() {
     }
   };
 
-  // Cấu hình các cột của bảng
   const columns = [
     {
       title: 'STT',
