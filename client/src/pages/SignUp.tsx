@@ -46,7 +46,6 @@ export default function SignUp() {
     }
 
     try {
-    //  Kiểm tra email trùng
     const res = await axios.get('http://localhost:3000/users');
     const users = res.data;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

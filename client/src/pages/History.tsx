@@ -26,7 +26,7 @@ type UserCategory = {
   id: number;
   categoryId: number;
   budget: number;
-  Transactions: number; // mặc định = 0 khi tạo ở CategoryUsers
+  Transactions: number; 
   Note: string;
 };
 
@@ -61,7 +61,6 @@ export default function History() {
   const apiUsers = 'http://localhost:3000/users';
   const apiCategory = 'http://localhost:3000/category';
 
-  // lấy category master để hiển thị tên
   useEffect(() => {
     (async () => {
       try {
@@ -81,7 +80,6 @@ export default function History() {
 
   const monthRemaining = useMemo(() => monthBlock?.total ?? 0, [monthBlock]);
 
-  // Lịch sử: chỉ hiển thị các item có Transactions > 0
   const tableData = useMemo(() => {
     const rows =
       monthBlock?.categories
@@ -125,14 +123,12 @@ export default function History() {
       return;
     }
 
-    // danh mục gốc
     const baseItem = (month.categories || []).find((c) => c.categoryId === values.categoryId);
     if (!baseItem) {
       alert('Danh mục này chưa được tạo trong tháng.');
       return;
     }
 
-    // tính tổng đã chi
     const spentSoFar = (month.categories || [])
       .filter((c) => c.categoryId === values.categoryId)
       .reduce((sum, c) => sum + (c.Transactions || 0), 0);
@@ -176,7 +172,6 @@ export default function History() {
     }
   };
 
-  // Xóa giao dịch: đặt lại Transactions = 0, Note = ''
   const onDelete = async (rowId: number) => {
     if (!user || !monthBlock) return;
     try {

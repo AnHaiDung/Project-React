@@ -203,7 +203,6 @@ export default function Home() {
               📊 Quản Lý Tài Chính Cá Nhân
             </p>
 
-            {/* ==== Thông tin ngân sách ==== */}
             <Card style={{ width: '50%', marginLeft: '25%' }}>
               <div style={{ textAlign: 'center' }}>
                 <p style={{ fontSize: '24px' }}>Số tiền còn lại</p>
@@ -224,7 +223,6 @@ export default function Home() {
               />
             </Card>
             <br />
-            {/* Nhập ngân sách tháng */}
             <Card style={{ paddingLeft: '12%', width: '50%', marginLeft: '25%' }}>
               <Form
                 layout="inline"

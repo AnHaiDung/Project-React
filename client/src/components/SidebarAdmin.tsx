@@ -11,15 +11,12 @@ const { Sider } = Layout;
 
 export default function SidebarAdmin() {
   const location = useLocation();
-
-  // map path -> menu key
   const pathToKey: Record<string, string> = {
     "/dashboard": "dashboard",
     "/users": "users",
     "/category": "category",
   };
 
-  // xác định item được chọn dựa trên pathname hiện tại
   const selectedKey = Object.keys(pathToKey).find((path) =>
     location.pathname.startsWith(path)
   ) || "dashboard";

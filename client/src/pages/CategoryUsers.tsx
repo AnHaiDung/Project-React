@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Layout, Card, DatePicker, Row, Col, Empty, Spin, Select, Input, Button, message, Space, Popconfirm } from 'antd';
+import {Layout, Card, DatePicker, Row, Col, Empty, Spin, Select, Input, Button, message, Space, Modal, InputNumber,
+} from 'antd';
 import dayjs, { Dayjs } from 'dayjs';
 import axios from 'axios';
 import { useDispatch, useSelector } from 'react-redux';
@@ -9,6 +10,7 @@ import { type RootState } from '../store/store';
 import { setUser } from '../features/userSlice';
 import { setUsers } from '../features/usersSlice';
 import { CloseCircleOutlined } from '@ant-design/icons';
+import edit from '../assets/icon/edit.png';
 
 const { Content } = Layout;
 const { Option } = Select;
@@ -17,21 +19,21 @@ type MasterCategory = {
   id: number;
   name: string;
   imageUrl?: string;
-  status?: boolean;
+  status?: boolean; 
 };
 
 type UserCategory = {
-  id: number;         
-  categoryId: number; 
+  id: number;
+  categoryId: number;
   budget: number;
-  Transactions: number; 
+  Transactions: number;
   Note: string;
 };
 
 type MonthlyCategory = {
   id: number;
-  month: string;           
-  total?: number;          
+  month: string;
+  total?: number;
   categories: UserCategory[];
 };
 
@@ -52,6 +54,18 @@ export default function CategoryUsers() {
 
   const [selectedMasterId, setSelectedMasterId] = useState<number | null>(null);
   const [budgetInput, setBudgetInput] = useState<string>('');
+
+  // Modal states
+  const [editVisible, setEditVisible] = useState(false);
+  const [deleteVisible, setDeleteVisible] = useState(false);
+  const [currentItem, setCurrentItem] = useState<{
+    id: number;
+    name: string;
+    budget: number;
+    categoryId: number;
+  } | null>(null);
+  const [editBudget, setEditBudget] = useState<number>(0);
+  const [editCategoryId, setEditCategoryId] = useState<number | null>(null);
 
   const apiUsers = 'http://localhost:3000/users';
   const apiCategory = 'http://localhost:3000/category';
@@ -94,11 +108,15 @@ export default function CategoryUsers() {
         name: meta?.name ?? `Danh mục #${cat.categoryId}`,
         imageUrl: meta?.imageUrl,
         budget: cat.budget,
+        categoryId: cat.categoryId,
       };
     });
   }, [monthBlock, masterCats]);
 
-  const selectableOptions = useMemo(() => masterCats.filter((m) => m.status === true), [masterCats]);
+  const selectableOptions = useMemo(
+    () => masterCats.filter((m) => m.status === true),
+    [masterCats]
+  );
 
   const handleAddCategory = async () => {
     if (!user) return;
@@ -135,7 +153,7 @@ export default function CategoryUsers() {
           budget,
           Transactions: 0,
           Note: '',
-        } as UserCategory;
+        };
 
         const updatedMonths = user.monthlyCategories.map((m) =>
           m.id === existing.id
@@ -164,7 +182,7 @@ export default function CategoryUsers() {
               budget,
               Transactions: 0,
               Note: '',
-            } as UserCategory,
+            },
           ],
         };
 
@@ -189,7 +207,23 @@ export default function CategoryUsers() {
     }
   };
 
+  const openDeleteModal = (itemId: number, name: string) => {
+    const found = items.find((i) => i.id === itemId);
+    setCurrentItem({
+      id: itemId,
+      name,
+      budget: found?.budget ?? 0,
+      categoryId: found?.categoryId ?? 0,
+    });
+    setDeleteVisible(true);
+  };
 
+  const handleConfirmDelete = async () => {
+    if (!currentItem) return;
+    await handleDeleteItem(currentItem.id);
+    setDeleteVisible(false);
+    setCurrentItem(null);
+  };
 
   const handleDeleteItem = async (categoryItemId: number) => {
     if (!user || !monthBlock) return;
@@ -209,11 +243,70 @@ export default function CategoryUsers() {
       const res = await axios.get(apiUsers);
       dispatch(setUser(updatedUser));
       dispatch(setUsers(res.data));
+      message.success('Đã xóa danh mục.');
     } catch (e) {
       console.error(e);
+      message.error('Xóa thất bại!');
     }
   };
 
+  const openEditModal = (itemId: number) => {
+    const found = items.find((i) => i.id === itemId);
+    if (!found) return;
+    setCurrentItem({
+      id: found.id,
+      name: found.name,
+      budget: Number(found.budget) || 0,
+      categoryId: found.categoryId,
+    });
+    setEditBudget(Number(found.budget) || 0);
+    setEditCategoryId(found.categoryId);
+    setEditVisible(true);
+  };
+
+  const handleConfirmEdit = async () => {
+    if (!user || !monthBlock || !currentItem) return;
+    if (!editCategoryId) {
+      message.error('Vui lòng chọn danh mục!');
+      return;
+    }
+    if (editBudget <= 0) {
+      message.error('Budget phải > 0');
+      return;
+    }
+    try {
+      const updatedMonths = user.monthlyCategories.map((m) => {
+        if (m.id !== monthBlock.id) return m;
+        return {
+          ...m,
+          categories: (m.categories || []).map((c) =>
+            c.id === currentItem.id
+              ? {
+                  ...c,
+                  categoryId: editCategoryId,
+                  budget: editBudget,
+                }
+              : c
+          ),
+          total: m.total,
+        };
+      });
+
+      const updatedUser: User = { ...user, monthlyCategories: updatedMonths };
+      await axios.put(`${apiUsers}/${user.id}`, updatedUser);
+
+      const res = await axios.get(apiUsers);
+      dispatch(setUser(updatedUser));
+      dispatch(setUsers(res.data));
+
+      setEditVisible(false);
+      setCurrentItem(null);
+      message.success('Đã cập nhật danh mục.');
+    } catch (e) {
+      console.error(e);
+      message.error('Cập nhật thất bại!');
+    }
+  };
 
   return (
     <Layout>
@@ -246,7 +339,9 @@ export default function CategoryUsers() {
             <Card style={{ width: '50%', marginLeft: '25%' }}>
               <div style={{ textAlign: 'center' }}>
                 <p style={{ fontSize: 20, marginBottom: 8 }}>Số tiền còn lại</p>
-                <h3 style={{ color: '#52c41a', fontSize: 22 }}>{monthRemaining.toLocaleString()} VND</h3>
+                <h3 style={{ color: '#52c41a', fontSize: 22 }}>
+                  {monthRemaining.toLocaleString()} VND
+                </h3>
               </div>
             </Card>
             <br />
@@ -263,7 +358,9 @@ export default function CategoryUsers() {
             <br />
 
             <Card style={{ width: '50%', marginLeft: '25%' }}>
-              <div style={{ marginBottom: 12, fontWeight: 600 }}>Quản lý danh mục (Theo tháng)</div>
+              <div style={{ marginBottom: 12, fontWeight: 600 }}>
+                Quản lý danh mục (Theo tháng)
+              </div>
               <Space wrap>
                 <Select
                   placeholder="Tên danh mục"
@@ -307,19 +404,32 @@ export default function CategoryUsers() {
                   {items.map((it) => (
                     <Col key={it.cardKey} xs={24} sm={12} md={8} lg={6}>
                       <Card hoverable style={{ position: 'relative' }}>
-                        <Popconfirm
-                          title="Xóa danh mục này?"
-                          okText="Xóa"
-                          cancelText="Hủy"
-                          onConfirm={() => handleDeleteItem(it.id)}
+                        <Button
+                          type="text"
+                          icon={<CloseCircleOutlined />}
+                          aria-label="Xóa"
+                          style={{ position: 'absolute', right: 4, top: 4 }}
+                          onClick={() => openDeleteModal(it.id, it.name)}
+                        />
+                        <button
+                          aria-label="Sửa"
+                          onClick={() => openEditModal(it.id)}
+                          style={{
+                            position: 'absolute',
+                            right: 6,
+                            top: 36,
+                            border: 'none',
+                            background: 'transparent',
+                            padding: 0,
+                            cursor: 'pointer',
+                          }}
                         >
-                          <Button
-                            type="text"
-                            icon={<CloseCircleOutlined />}
-                            aria-label="Xóa"
-                            style={{ position: 'absolute', right: 4, top: 4 }}
+                          <img
+                            src={edit}
+                            alt="Sửa"
+                            style={{ width: 18, height: 18, opacity: 0.85 }}
                           />
-                        </Popconfirm>
+                        </button>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                           <div
@@ -346,7 +456,9 @@ export default function CategoryUsers() {
                           </div>
                           <div>
                             <div style={{ fontWeight: 600 }}>{it.name}</div>
-                            <div style={{ opacity: 0.7 }}>{Number(it.budget).toLocaleString()} VND</div>
+                            <div style={{ opacity: 0.7 }}>
+                              {Number(it.budget).toLocaleString()} VND
+                            </div>
                           </div>
                         </div>
                       </Card>
@@ -355,6 +467,61 @@ export default function CategoryUsers() {
                 </Row>
               )}
             </Card>
+            <Modal
+              title={`Sửa danh mục${currentItem ? `: ${currentItem.name}` : ''}`}
+              open={editVisible}
+              onOk={handleConfirmEdit}
+              onCancel={() => {
+                setEditVisible(false);
+                setCurrentItem(null);
+              }}
+              okText="Lưu"
+              cancelText="Hủy"
+            >
+              <Space direction="vertical" style={{ width: '100%' }}>
+                <label>Danh mục</label>
+                <Select
+                  value={editCategoryId ?? undefined}
+                  onChange={(v) => setEditCategoryId(Number(v))}
+                  placeholder="Chọn danh mục"
+                  style={{ width: '100%' }}
+                >
+                  {selectableOptions.map((opt) => (
+                    <Option key={opt.id} value={opt.id}>
+                      {opt.name}
+                    </Option>
+                  ))}
+                </Select>
+
+                <label>Budget (VND)</label>
+                <InputNumber
+                  style={{ width: '100%' }}
+                  min={1}
+                  value={editBudget}
+                  onChange={(v) => setEditBudget(Number(v) || 0)}
+                />
+              </Space>
+            </Modal>
+
+            {/* DELETE MODAL */}
+            <Modal
+              title="Xóa danh mục"
+              open={deleteVisible}
+              onOk={handleConfirmDelete}
+              onCancel={() => {
+                setDeleteVisible(false);
+                setCurrentItem(null);
+              }}
+              okText="Xóa"
+              cancelText="Hủy"
+              okButtonProps={{ danger: true }}
+            >
+              <p>
+                {currentItem
+                  ? `Bạn chắc chắn muốn xóa “${currentItem.name}”? Hành động này không thể hoàn tác.`
+                  : 'Bạn chắc chắn muốn xóa danh mục này?'}
+              </p>
+            </Modal>
           </Content>
         </Layout>
       </Layout>

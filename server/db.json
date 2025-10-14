@@ -19,6 +19,13 @@
               "budget": 20000,
               "Transactions": 10000,
               "Note": "học onl"
+            },
+            {
+              "id": 2,
+              "categoryId": 2,
+              "budget": 10000,
+              "Transactions": 0,
+              "Note": ""
             }
           ]
         }
